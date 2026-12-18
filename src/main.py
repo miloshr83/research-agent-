@@ -42,7 +42,7 @@ def main() -> None:
 
     if args.command == "test-email":
         date_str = datetime.now(timezone.utc).date().isoformat()
-        recipient = args.to or os.getenv("EMAIL_TO") or "miloshrtesting1@gmail.com"
+        recipient = args.to or os.getenv("EMAIL_TO") or "miloshr@gmail.com"
         sent = send_email_digest(
             date_str,
             _sample_digest(date_str),

@@ -36,6 +36,33 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Diagnose Gmail SMTP connectivity
+        if: ${{ inputs.mode == 'test-email' }}
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+        run: |
+          python - <<'PY'
+          import os
+          import smtplib
+          import ssl
+
+          host = os.getenv("SMTP_HOST") or "smtp.gmail.com"
+          for port in (465, 587):
+              try:
+                  if port == 465:
+                      with smtplib.SMTP_SSL(
+                          host, port, timeout=10, context=ssl.create_default_context()
+                      ) as server:
+                          print(f"SMTP {host}:{port}: TLS connected; greeting {server.noop()[0]}")
+                  else:
+                      with smtplib.SMTP(host, port, timeout=10) as server:
+                          server.ehlo()
+                          server.starttls(context=ssl.create_default_context())
+                          server.ehlo()
+                          print(f"SMTP {host}:{port}: STARTTLS connected")
+              except Exception as error:
+                  print(f"SMTP {host}:{port}: {type(error).__name__}: {error}")
+          PY
       - name: Run pipeline
         env:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://models.github.ai/inference' }}
@@ -53,7 +80,7 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: |
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$MODE" == "test-email" ]]; then
-            python -m src.main test-email --to miloshrtesting1@gmail.com
+            python -m src.main test-email --to miloshr@gmail.com
           elif [[ "$EVENT_NAME" == "schedule" && "$SCHEDULE" == "17 * * * *" ]]; then
             python -m src.main ingest
             python -m src.main triage

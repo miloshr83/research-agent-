@@ -111,22 +111,33 @@ def send_email_digest(
     message.set_content(markdown)
     message.add_alternative(_markdown_to_html(markdown), subtype="html")
 
+    stage = "SMTP connection/TLS negotiation"
     try:
         if port == 465:
             with smtplib.SMTP_SSL(
                 host, port, timeout=20, context=ssl.create_default_context()
             ) as server:
+                stage = "SMTP authentication"
                 server.login(username, password)
+                stage = "sending the message"
                 server.send_message(message)
         else:
             with smtplib.SMTP(host, port, timeout=20) as server:
                 server.ehlo()
+                stage = "STARTTLS negotiation"
                 server.starttls(context=ssl.create_default_context())
                 server.ehlo()
+                stage = "SMTP authentication"
                 server.login(username, password)
+                stage = "sending the message"
                 server.send_message(message)
     except (OSError, smtplib.SMTPException, ValueError) as error:
-        LOGGER.error("Email delivery failed: %s", error)
+        LOGGER.error(
+            "Email delivery failed during %s (%s): %s",
+            stage,
+            type(error).__name__,
+            error,
+        )
         return False
     LOGGER.info("Digest email sent to %s", recipient)
     return True
