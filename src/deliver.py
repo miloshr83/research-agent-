@@ -78,7 +78,43 @@ def send_email_digest(
     to_email: str | None = None,
     sample: bool = False,
 ) -> bool:
-    """Email a digest as plain text and safely formatted HTML."""
+    """Email a digest via Brevo's HTTPS API when configured, otherwise SMTP."""
+    brevo_api_key = os.getenv("BREVO_API_KEY")
+    recipient = to_email or os.getenv("EMAIL_TO")
+    if brevo_api_key:
+        sender = os.getenv("BREVO_SENDER_EMAIL")
+        missing = [
+            name
+            for name, value in (
+                ("BREVO_SENDER_EMAIL", sender),
+                ("EMAIL_TO or to_email", recipient),
+            )
+            if not value
+        ]
+        if missing:
+            LOGGER.info("Email delivery skipped: missing %s", ", ".join(missing))
+            return False
+        subject = f"{'[SAMPLE] ' if sample else ''}AI Security Daily Digest — {date_str}"
+        try:
+            response = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": brevo_api_key, "accept": "application/json"},
+                json={
+                    "sender": {"name": "AI Security Research Agent", "email": sender},
+                    "to": [{"email": recipient}],
+                    "subject": subject,
+                    "textContent": markdown,
+                    "htmlContent": _markdown_to_html(markdown),
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            LOGGER.error("Brevo email delivery failed: %s", error)
+            return False
+        LOGGER.info("Digest email sent to %s via Brevo", recipient)
+        return True
+
     host = os.getenv("SMTP_HOST") or "smtp.gmail.com"
     try:
         port = int(os.getenv("SMTP_PORT") or "465")
@@ -87,7 +123,6 @@ def send_email_digest(
         return False
     username = os.getenv("SMTP_USER")
     password = os.getenv("SMTP_PASSWORD")
-    recipient = to_email or os.getenv("EMAIL_TO")
     missing = [
         name
         for name, value in (

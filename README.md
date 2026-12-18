@@ -14,6 +14,10 @@ For Gmail delivery, add these repository Actions secrets:
 - `EMAIL_TO`: digest recipient address
 - `SMTP_HOST` and `SMTP_PORT` are optional; defaults are `smtp.gmail.com` and `465`
 
+Alternatively, configure Brevo HTTPS delivery by adding `BREVO_API_KEY` and
+`BREVO_SENDER_EMAIL` secrets. The sender address must be verified with Brevo.
+When the API key is present, the agent uses Brevo over HTTPS instead of SMTP.
+
 In **Actions → AI Security Research Agent → Run workflow**, select a mode.
 Choose `test-email` to send a clearly labeled sample digest without writing to
 the database or digest directory.

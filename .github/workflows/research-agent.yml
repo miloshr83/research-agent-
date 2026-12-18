@@ -40,11 +40,16 @@ jobs:
         if: ${{ inputs.mode == 'test-email' }}
         env:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
         run: |
           python - <<'PY'
           import os
           import smtplib
           import ssl
+
+          if os.getenv("BREVO_API_KEY"):
+              print("Brevo API configured; skipping SMTP connectivity diagnostics.")
+              raise SystemExit(0)
 
           host = os.getenv("SMTP_HOST") or "smtp.gmail.com"
           for port in (465, 587):
@@ -75,6 +80,8 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           MODE: ${{ inputs.mode }}
