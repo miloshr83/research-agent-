@@ -1,0 +1,16 @@
+llm:
+  triage_model: openai/gpt-4o-mini
+  summary_model: openai/gpt-4o
+  temperature: 0.1
+  max_retries: 2
+
+pipeline:
+  score_threshold: 7
+  lookback_hours: 36
+  max_items_per_feed: 25
+  request_timeout_seconds: 15
+  user_agent: "AI-Security-Research-Agent/1.0 (+https://github.com/)"
+
+delivery:
+  digest_dir: "digests"
+  db_path: "data/agent.db"

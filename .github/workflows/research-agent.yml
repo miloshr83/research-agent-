@@ -1,0 +1,74 @@
+name: AI Security Research Agent
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+    - cron: "43 11 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Pipeline stage to run
+        required: true
+        type: choice
+        options:
+          - ingest
+          - triage
+          - digest
+          - run-all
+          - test-email
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: ai-security-agent
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run pipeline
+        env:
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://models.github.ai/inference' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || github.token }}
+          LLM_TRIAGE_MODEL: ${{ secrets.LLM_TRIAGE_MODEL }}
+          LLM_SUMMARY_MODEL: ${{ secrets.LLM_SUMMARY_MODEL }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$MODE" == "test-email" ]]; then
+            python -m src.main test-email --to miloshrtesting1@gmail.com
+          elif [[ "$EVENT_NAME" == "schedule" && "$SCHEDULE" == "17 * * * *" ]]; then
+            python -m src.main ingest
+            python -m src.main triage
+          elif [[ "$EVENT_NAME" == "schedule" && "$SCHEDULE" == "43 11 * * *" ]]; then
+            python -m src.main digest
+          else
+            python -m src.main "$MODE"
+          fi
+      - name: Commit and push state
+        run: |
+          mkdir -p data digests
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ digests/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update AI security research state [skip ci]"
+            git push
+          fi

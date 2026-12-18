@@ -1,0 +1,21 @@
+feeds:
+  - name: The Hacker News
+    url: https://feeds.feedburner.com/TheHackersNews
+  - name: Schneier on Security
+    url: https://www.schneier.com/feed/atom/
+  - name: Microsoft Security Blog
+    url: https://www.microsoft.com/en-us/security/blog/feed/
+  - name: Palo Alto Unit 42
+    url: https://unit42.paloaltonetworks.com/feed/
+  - name: Cisco Talos
+    url: https://blog.talosintelligence.com/rss/
+  - name: Google Project Zero
+    url: https://googleprojectzero.blogspot.com/feeds/posts/default?alt=rss
+  - name: SANS ISC
+    url: https://isc.sans.edu/rssfeed.xml
+  - name: Krebs on Security
+    url: https://krebsonsecurity.com/feed/
+  - name: The Record
+    url: https://therecord.media/feed
+  - name: CrowdStrike Blog
+    url: https://www.crowdstrike.com/blog/feed/
